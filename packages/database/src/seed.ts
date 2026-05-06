@@ -9,8 +9,9 @@ function generateId(): string {
   return id;
 }
 
-function setEventTime(baseDate: Date, hour: number, minute: number): Date {
-  const d = new Date(baseDate);
+function localEventDate(daysFromNow: number, hour: number, minute: number): Date {
+  const d = new Date();
+  d.setDate(d.getDate() + daysFromNow);
   d.setHours(hour, minute, 0, 0);
   return d;
 }
@@ -24,9 +25,6 @@ export async function seed() {
   await db.delete(bookings);
   await db.delete(events);
 
-  const now = new Date();
-  const day = 24 * 60 * 60 * 1000;
-
   const thresholds = {
     timeBased: [{ days: 30, adjustment: 0 }, { days: 7, adjustment: 0.2 }, { days: 1, adjustment: 0.5 }],
     demandBased: [{ bookingsPerHour: 10, adjustment: 0.15 }],
@@ -36,10 +34,10 @@ export async function seed() {
   const seededEvents = await db.insert(events).values([
     {
       id: generateId(),
-      name: "Stand-up Comedy Tonight",
-      date: setEventTime(new Date(now.getTime() + 1 * day), 20, 0),
-      venue: "Downtown Comedy Club",
-      description: "An intimate night of stand-up comedy with headliner Marcus Chen. Cash bar and table seating available.",
+      name: "Stand-up Comedy Night",
+      date: localEventDate(1, 20, 0),
+      venue: "Downtown Comedy Club, 123 Main St",
+      description: "An intimate evening of laughter with headliner Marcus Chen, fresh off his Comedy Central special. Featuring openers Riley Park and The Unnamed Duo. Doors at 7 PM, show starts at 8 PM. Full bar and kitchen available — try the signature 'Laugh Track' cocktail.",
       totalTickets: 80,
       bookedTickets: 72,
       basePrice: "25.00",
@@ -54,10 +52,10 @@ export async function seed() {
     },
     {
       id: generateId(),
-      name: "Jazz Night - Miles Tribute",
-      date: setEventTime(new Date(now.getTime() + 3 * day), 20, 0),
-      venue: "Blue Note Jazz Club, Greenwich Village",
-      description: "A tribute to Miles Davis performed by the award-winning Sebastian Cole Quartet. Wine and small plates available.",
+      name: "Jazz Night: Kind of Blue Tribute",
+      date: localEventDate(3, 19, 30),
+      venue: "Blue Note Jazz Club, 131 W 3rd St, Greenwich Village, NYC",
+      description: "The award-winning Sebastian Cole Quartet performs an evening dedicated to Miles Davis' masterpiece. Expect deep cuts from the album alongside Cole's original compositions inspired by the modal jazz era. Premium table seating includes complimentary wine and tapas. Show runs approximately 2 hours with one intermission.",
       totalTickets: 150,
       bookedTickets: 40,
       basePrice: "45.00",
@@ -72,10 +70,10 @@ export async function seed() {
     },
     {
       id: generateId(),
-      name: "The Velvet Echo - Indie Rock Concert",
-      date: setEventTime(new Date(now.getTime() + 5 * day), 19, 30),
-      venue: "The Fillmore, San Francisco",
-      description: "The Velvet Echo brings their new album 'Neon Horizons' to life with a full live band experience. VIP meet-and-greet upgrades available at the door.",
+      name: "The Velvet Echo — Neon Horizons Tour",
+      date: localEventDate(5, 20, 0),
+      venue: "The Fillmore, 1805 Geary Blvd, San Francisco",
+      description: "Indie rock favorites The Velvet Echo bring their critically acclaimed album 'Neon Horizons' to life with a full live band experience. Special guest opener: Luna Waves. General admission standing room with balcony seating available for VIP ticket holders. Merch booth opens 90 minutes before doors. Age 16+ event.",
       totalTickets: 200,
       bookedTickets: 170,
       basePrice: "50.00",
@@ -91,9 +89,9 @@ export async function seed() {
     {
       id: generateId(),
       name: "Bay Area Food & Wine Festival",
-      date: setEventTime(new Date(now.getTime() + 10 * day), 12, 0),
-      venue: "Fort Mason Center, San Francisco",
-      description: "Over 50 local restaurants and wineries under one roof. Includes tastings, cooking demos, and live acoustic music.",
+      date: localEventDate(10, 11, 0),
+      venue: "Fort Mason Center, Building A, San Francisco",
+      description: "A culinary celebration featuring over 50 local restaurants and Bay Area wineries. Includes unlimited tastings from participating vendors, live cooking demonstrations by Chef Maria Gonzalez, acoustic sets by The Harbor Collective, and a dedicated kids' zone. General admission includes 20 tasting tokens. VIP pass includes reserved lounge seating and 50 tokens.",
       totalTickets: 400,
       bookedTickets: 360,
       basePrice: "60.00",
@@ -109,9 +107,9 @@ export async function seed() {
     {
       id: generateId(),
       name: "TechForward Summit 2026",
-      date: setEventTime(new Date(now.getTime() + 25 * day), 9, 0),
-      venue: "Moscone Center, San Francisco",
-      description: "Two-day technology conference featuring keynote speakers from leading tech companies, hands-on workshops, and networking events.",
+      date: localEventDate(25, 9, 0),
+      venue: "Moscone Center, 747 Howard St, San Francisco",
+      description: "The premier technology conference of the year. Two full days of keynotes from industry leaders at Google, Stripe, and Anthropic, plus 40+ hands-on workshops covering AI/ML, cloud infrastructure, developer tools, and cybersecurity. Includes lunch both days, networking reception on Day 1, and access to the career fair. Early bird pricing ends June 1.",
       totalTickets: 1000,
       bookedTickets: 100,
       basePrice: "199.00",
@@ -126,10 +124,10 @@ export async function seed() {
     },
     {
       id: generateId(),
-      name: "Phantom of the Opera - Broadway Revival",
-      date: setEventTime(new Date(now.getTime() + 60 * day), 19, 0),
-      venue: "Majestic Theatre, New York",
-      description: "The iconic musical returns with a brand new cast and stunning set design. A once-in-a-generation theatrical experience.",
+      name: "The Phantom of the Opera — 2026 Revival",
+      date: localEventDate(60, 19, 0),
+      venue: "Majestic Theatre, 245 W 44th St, New York",
+      description: "Andrew Lloyd Webber's legendary musical returns to Broadway with a stunning new production. Featuring a completely redesigned chandelier sequence, new choreography by Jennifer Weber, and an ensemble cast led by Elena Vasquez as Christine and David Okafor as the Phantom. Running time: 2 hours 30 minutes with one intermission. Recommended for ages 8+.",
       totalTickets: 300,
       bookedTickets: 150,
       basePrice: "120.00",
@@ -146,12 +144,10 @@ export async function seed() {
 
   console.log(`Inserted ${seededEvents.length} events`);
 
-  // Seed recent bookings to demonstrate demand adjustment for specific events
   const velvetEchoEvent = seededEvents.find(e => e.name.includes("Velvet Echo"));
   const techSummitEvent = seededEvents.find(e => e.name.includes("TechForward"));
 
   if (velvetEchoEvent) {
-    // 15 bookings in the last hour for demand scenario (triggers 15% raw demand adjustment)
     const recentBookings = [];
     for (let i = 0; i < 15; i++) {
       recentBookings.push({
@@ -168,7 +164,6 @@ export async function seed() {
   }
 
   if (techSummitEvent) {
-    // 12 bookings in the last hour for demand scenario
     const recentBookings = [];
     for (let i = 0; i < 12; i++) {
       recentBookings.push({

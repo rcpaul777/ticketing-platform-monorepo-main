@@ -3,6 +3,7 @@ import {
   calculateDemandAdjustment,
   calculateInventoryAdjustment,
   calculatePrice,
+  getWeights,
 } from "./index";
 
 const timeThresholds = [
@@ -99,5 +100,37 @@ describe("calculatePrice", () => {
     const expectedInventoryAdj = 0.25 * 0.3;
     const expectedTotal = 1 + expectedTimeAdj + expectedDemandAdj + expectedInventoryAdj;
     expect(result.finalPrice).toBe(Math.round(100 * expectedTotal * 100) / 100);
+  });
+});
+
+describe("getWeights", () => {
+  const originalEnv = { ...process.env };
+
+  afterEach(() => {
+    process.env = { ...originalEnv };
+  });
+
+  it("returns default weights when no env vars are set", () => {
+    delete process.env.TIME_WEIGHT;
+    delete process.env.DEMAND_WEIGHT;
+    delete process.env.INVENTORY_WEIGHT;
+    const result = getWeights();
+    expect(result).toEqual({ timeBased: 0.4, demandBased: 0.3, inventoryBased: 0.3 });
+  });
+
+  it("reads weights from environment variables", () => {
+    process.env.TIME_WEIGHT = "0.5";
+    process.env.DEMAND_WEIGHT = "0.25";
+    process.env.INVENTORY_WEIGHT = "0.25";
+    const result = getWeights();
+    expect(result).toEqual({ timeBased: 0.5, demandBased: 0.25, inventoryBased: 0.25 });
+  });
+
+  it("parses numeric weights correctly", () => {
+    process.env.TIME_WEIGHT = "0";
+    process.env.DEMAND_WEIGHT = "1";
+    process.env.INVENTORY_WEIGHT = "0.5";
+    const result = getWeights();
+    expect(result).toEqual({ timeBased: 0, demandBased: 1, inventoryBased: 0.5 });
   });
 });

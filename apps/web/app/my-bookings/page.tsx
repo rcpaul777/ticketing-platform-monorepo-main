@@ -3,6 +3,7 @@
 import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { LocalDate } from "../../components/format-date";
 
 const STORAGE_KEY = "lastViewedEmail";
 
@@ -19,17 +20,6 @@ interface Event {
   id: string;
   name: string;
   currentPrice: string;
-}
-
-function formatDate(date: Date): string {
-  return date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  });
 }
 
 function MyBookingsContent() {
@@ -81,7 +71,7 @@ function MyBookingsContent() {
         setEmailInput("");
       }
     }
-  }, [urlEmail]);
+  }, [urlEmail, router]);
 
   return (
     <div className="max-w-4xl mx-auto px-8 py-12">
@@ -150,7 +140,7 @@ function MyBookingsContent() {
                   </div>
                   <div>
                     <p className="text-slate-400">Booked On</p>
-                    <p>{formatDate(new Date(booking.bookedAt))}</p>
+                    <p><LocalDate date={booking.bookedAt} /></p>
                   </div>
                 </div>
               </Link>

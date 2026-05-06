@@ -1,19 +1,9 @@
 import { getEvent } from "../../actions";
 import Link from "next/link";
 import BookingForm from "./booking-form";
+import { LocalDate } from "../../../components/format-date";
 
 export const dynamic = "force-dynamic";
-
-function formatDate(date: Date): string {
-  return date.toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  });
-}
 
 export default async function EventDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -59,10 +49,10 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
         <div className="bg-slate-800/40 border border-slate-700/50 rounded-lg p-6">
           <h2 className="text-xl font-light mb-4">Event Details</h2>
           <div className="space-y-2 text-slate-300">
-            <p><span className="text-slate-400">Date:</span> {formatDate(new Date(event.date))}</p>
+            <p><span className="text-slate-400">When:</span> <LocalDate date={event.date} /></p>
             <p><span className="text-slate-400">Venue:</span> {event.venue}</p>
-            <p><span className="text-slate-400">Description:</span> {event.description}</p>
-            <p><span className="text-slate-400">Available:</span> {event.remaining} / {event.totalTickets}</p>
+            <p><span className="text-slate-400">About:</span> {event.description}</p>
+            <p><span className="text-slate-400">Availability:</span> {event.remaining} of {event.totalTickets} tickets left</p>
           </div>
         </div>
 

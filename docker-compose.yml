@@ -29,6 +29,7 @@ services:
     ports:
       - "4000:4000"
     environment:
+      TZ: Asia/Kolkata
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/ticketing
       REDIS_URL: redis://redis:6379
       PORT: 4000
