@@ -1,5 +1,4 @@
 {
-  "extends": "@repo/typescript-config/base.json",
   "compilerOptions": {
     "outDir": "dist",
     "rootDir": "src",
@@ -10,7 +9,14 @@
     "skipLibCheck": true,
     "strict": true,
     "resolveJsonModule": true,
-    "moduleResolution": "node"
+    "moduleResolution": "node",
+    "noUncheckedIndexedAccess": false,
+    "baseUrl": ".",
+    "paths": {
+      "@repo/database": ["../../packages/database/src/index.ts"],
+      "@repo/database/src/seed": ["../../packages/database/src/seed.ts"],
+      "@repo/pricing": ["../../packages/pricing/src/index.ts"]
+    }
   },
   "include": ["src/**/*"],
   "exclude": ["node_modules", "dist"]

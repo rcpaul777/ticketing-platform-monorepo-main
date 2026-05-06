@@ -1,257 +1,133 @@
-# Assignment Requirements
-
-- Duration: 7 days from receipt
-- Stack: Next.js 15, NestJS/ExpressJS, Turborepo, Drizzle ORM, PostgreSQL
-
-**NOTE:** Complete the assignment in your local and send it to us as a zip file
-
-## What You're Building
+# TicketHub - Dynamic Event Ticketing Platform
 
 A full-stack event ticketing platform with dynamic pricing. Ticket prices automatically adjust based on time until event, booking velocity, and remaining inventory.
 
-## Technical Stack
+## Prerequisites
 
-**Required:**
+- **Node.js** >= 18
+- **pnpm** >= 9
+- **Docker & Docker Compose** (for the recommended one-command setup)
 
-- Monorepo: Turborepo (already configured)
-- Frontend: Next.js 15 with App Router (starter provided)
-- Backend: NestJS or Express (your choice)
-- Database: PostgreSQL with Drizzle ORM
-- Language: TypeScript strict mode
+## Quick Start (Docker — 1 Command)
 
-**Optional (bonus points):**
-
-- Redis for caching
-- Docker Compose for easy local setup
-
-## Core Requirements
-
-**1. Database Schema**
-
-Design and implement schema for events and bookings.
-
-**Event must include:**
-
-- Basic info: name, date, venue, description
-- Capacity: total tickets, booked tickets
-- Pricing: base price, current price, floor, ceiling
-- Pricing rules configuration (stored as JSON)
-
-**Booking must include:**
-
-- Reference to event
-- User email
-- Quantity
-- Price paid (snapshot at booking time)
-- Booking timestamp
-
-The database package is set up with Drizzle. You need to:
-
-- Create `src/schema.ts` with your table definitions
-- Create `src/index.ts` to export the database client
-- Create `src/seed.ts` to populate sample data
-
-**2. Dynamic Pricing Engine**
-
-This is the core challenge. Implement logic that calculates ticket price based on three rules:
-
-**Time-Based Rule**
-
-Price increases as event date approaches.
-
-Example: Base price for events 30+ days out, +20% for events within 7 days, +50% for events tomorrow.
-
-**Demand-Based Rule**
-
-Price increases when booking velocity is high.
-
-Example: If more than 10 bookings happened in the last hour, increase price by 15%.
-
-**Inventory-Based Rule**
-
-Price increases as tickets sell out.
-
-Example: When less than 20% of tickets remain, increase price by 25%.
-
-**Implementation requirements:**
-
-- Each rule has a configurable weight (via environment variables)
-- Rules combine to produce final price
-- Price must respect floor (minimum) and ceiling (maximum)
-- Price calculation must be deterministic and testable
-- Formula: currentPrice = basePrice × (1 + sum of weighted adjustments)
-
-**3. API Endpoints**
-
-Build a REST API with these endpoints:
-
-**Events**
-
-- `GET /events` - List all events with current price and availability
-- `GET /events/:id` - Get single event details with price breakdown
-- `POST /events` - Create new event (simple auth is fine)
-
-**Bookings**
-
-- `POST /bookings` - Book tickets (body: eventId, userEmail, quantity)
-- `GET /bookings?eventId=:id` - List bookings for an event
-
-**Analytics**
-
-- `GET /analytics/events/:id` - Get metrics for an event (total sold, revenue, average price, remaining)
-- `GET /analytics/summary` - System-wide metrics
-
-**Development**
-
-- `POST /seed` - Seed database with sample events
-
-**4. Concurrency Control**
-
-**Critical requirement:** Prevent overselling when multiple users book simultaneously.
-When only 1 ticket remains and 2 users try to book at the same time:
-
-- Only 1 booking should succeed
-- The other should receive a clear error
-- No tickets should be oversold
-
-You must:
-
-- Implement proper transaction handling with row-level locking
-- Write an automated test that proves this works
-
-Example test structure:
-
-```ts
-typescriptdescribe("Concurrent Bookings", () => {
-  it("prevents overbooking of last ticket", async () => {
-    // Setup: Create event with 1 ticket remaining
-    // Execute: Make 2 simultaneous booking requests
-    // Assert: Exactly 1 succeeds, 1 fails with proper error
-  });
-});
+```bash
+docker-compose up -d --build
 ```
 
-**5. Frontend Pages**
+That's it. Wait ~30 seconds for services to boot, then open:
 
-Build these pages using Next.js App Router:
+- **Web app**: http://localhost:3000
+- **API**: http://localhost:4000
+- **Health check**: http://localhost:4000/health
 
-**Event List (`/events`)**
+Everything starts automatically: PostgreSQL, Redis, API (schema + seed), and the Next.js web app.
 
-- Display all upcoming events
-- Show name, date, venue, current price, tickets remaining
-- Click event to view details
+## Local Development (No Docker)
 
-**Event Detail (`/events/[id]`)**
+```bash
+# 1. Install dependencies
+pnpm install
 
-- Full event information
-- Price breakdown showing base price and adjustments from each rule
-- Booking form with quantity selector
-- Real-time price updates (polling every 30 seconds is fine)
+# 2. Set up environment files
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env
+cp packages/database/.env.example packages/database/.env
 
-**Booking Confirmation (`/bookings/success`)**
+# 3. Start PostgreSQL and Redis (e.g., via Docker)
+docker-compose up -d postgres redis
 
-- Show booking details after successful purchase
-- Display price paid vs current price
+# 4. Push schema and seed data
+pnpm --filter database db:push
+pnpm --filter database db:seed
 
-**User Bookings (`/my-bookings`)**
+# 5. Start the dev servers
+pnpm dev
+```
 
-- List user's bookings
-- Show event name, tickets, price paid
-- Compare price paid to current price
+## Running the Application
 
-**Technical requirements:**
+| Command | What it does |
+|---------|-------------|
+| `pnpm dev` | Start both API (port 4000) and Web (port 3000) |
+| `pnpm --filter api dev` | Start API only |
+| `pnpm --filter web dev` | Start Web only |
+| `docker-compose up -d --build` | Build and start all services in production mode |
+| `docker-compose down -v` | Stop and remove all containers and data |
 
-- Use Server Components where appropriate
-- Handle form submission with Server Actions
-- Show loading states and error messages
-- Responsive design
+## Running Tests
 
-**Testing Requirements**
+```bash
+# Pricing engine tests (no database needed)
+pnpm --filter pricing test
 
-**You must include:**
+# API tests (requires running PostgreSQL)
+pnpm --filter api test
 
-1. Unit tests for pricing calculation logic
-   - Test each rule independently
-   - Test combined rules
-   - Test floor/ceiling constraints
+# All tests via Docker (isolated environment)
+docker-compose --profile test up test
+```
 
-2. Integration tests for booking flow
+## Environment Variables
 
-- Complete flow from price calculation to booking confirmation
+### API (`apps/api/.env`)
 
-3. Concurrency test (mandatory)
+| Variable | Description | Required | Default |
+|----------|-------------|----------|---------|
+| `DATABASE_URL` | PostgreSQL connection string | Yes | — |
+| `REDIS_URL` | Redis connection string | No | `redis://localhost:6379` |
+| `PORT` | API server port | No | `4000` |
+| `ADMIN_API_KEY` | API key for creating events | Yes | `test-key` |
+| `TIME_WEIGHT` | Weight for time-based pricing (0–1) | No | `0.4` |
+| `DEMAND_WEIGHT` | Weight for demand-based pricing (0–1) | No | `0.3` |
+| `INVENTORY_WEIGHT` | Weight for inventory-based pricing (0–1) | No | `0.3` |
 
-- Automated test proving your solution prevents overbooking
+### Web (`apps/web/.env`)
 
-Minimum 70% coverage for pricing logic.
+| Variable | Description | Required | Default |
+|----------|-------------|----------|---------|
+| `NEXT_PUBLIC_API_URL` | API server URL | No | `http://localhost:4000` |
 
-**Deliverables**
+### Database (`packages/database/.env`)
 
-**1. GitHub Repository**
+| Variable | Description | Required | Default |
+|----------|-------------|----------|---------|
+| `DATABASE_URL` | PostgreSQL connection string | Yes | — |
 
-Include:
+## API Endpoints
 
-- All source code
-- README.md with setup instructions
-- DESIGN.md explaining your approach
-- .env.example files
-- Working seed script
+| Endpoint | Method | Auth | Description |
+|----------|--------|------|-------------|
+| `/events` | GET | — | List all events with current prices |
+| `/events/:id` | GET | — | Event details with full price breakdown |
+| `/events` | POST | `x-api-key` header | Create a new event |
+| `/bookings` | POST | — | Book tickets (dynamic pricing applied) |
+| `/bookings/:id` | GET | — | Booking details with price comparison |
+| `/bookings` | GET | — | List all bookings (query: `?eventId=...`) |
+| `/analytics/events/:id` | GET | — | Event metrics and revenue data |
+| `/analytics/summary` | GET | — | System-wide summary |
+| `/seed` | POST | `x-api-key` header | Seed sample data |
+| `/health` | GET | — | Health check (includes Redis status) |
 
-**2. README.md**
+## Dynamic Pricing
 
-Must contain:
+Prices adjust automatically based on three factors:
 
-- Prerequisites (Node version, database, etc)
-- Installation steps (should work in under 5 commands)
-- How to run the application
-- How to run tests
-- Environment variables documentation
+| Factor | Threshold | Raw Impact | Weighted Impact |
+|--------|-----------|------------|-----------------|
+| Time (< 1 day) | Event starts within 24h | +50% | +20% |
+| Time (< 7 days) | Event starts within 7d | +20% | +8% |
+| Demand (> 10/hr) | Booking rate exceeds 10/hr | +15% | +4.5% |
+| Inventory (< 20%) | Less than 20% tickets remain | +25% | +7.5% |
 
-**3. DESIGN.md**
+**Formula**: `finalPrice = basePrice × (1 + (rawTime × TIME_WEIGHT) + (rawDemand × DEMAND_WEIGHT) + (rawInventory × INVENTORY_WEIGHT))`
 
-Write 300-500 words explaining:
+Weights are configurable via environment variables to tune price sensitivity without code changes.
 
-- Your pricing algorithm implementation and design choices
-- How you solved the concurrency problem
-- Monorepo architecture decisions
-- Trade-offs you made
-- What you would improve with more time
+## Tech Stack
 
-**4. Working Application**
-
-We should be able to:
-
-- Clone your repo
-- Run setup commands
-- Seed the database
-- Access the working application
-- Run your tests and see them pass
-
-## What's NOT Required
-
-To keep the scope reasonable for 7 days, you do **not** need to implement:
-
-**Payment Processing**
-
-- No Stripe/PayPal integration needed
-- No actual payment gateway
-- When a booking is created, just record the price - assume payment happened
-
-**Authentication System**
-
-- No user registration/login required
-- For the booking flow, just ask for email address
-- Simple admin authentication (hardcoded API key is fine) for creating events
-
-**Email Notifications**
-
-- No need to send booking confirmations
-- No email service integration
-
-**Advanced Features**
-
-- No refunds or cancellation flow
-- No QR codes or ticket PDFs
-- No seat selection or ticket tiers
-
-Focus on the core challenges: dynamic pricing algorithm and concurrency control. Everything else should be kept minimal.
+- **Frontend**: Next.js 15 with App Router
+- **Backend**: Express.js
+- **Database**: PostgreSQL with Drizzle ORM
+- **Cache**: Redis
+- **Monorepo**: Turborepo
+- **Testing**: Jest
